@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIZEALL - Perbandingan Tinggi Karakter</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f0f4f8; /* UI Terang */
+            color: #2c3e50;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 { color: #3498db; margin-bottom: 5px; font-size: 40px; }
+        .desc { margin-bottom: 30px; opacity: 0.7; font-weight: bold; }
+
+        .comparison-area {
+            width: 100%;
+            max-width: 900px;
+            height: 500px;
+            background: white;
+            border-bottom: 5px solid #3498db;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 40px;
+            position: relative;
+            padding-bottom: 15px;
+            border-radius: 15px 15px 0 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+
+        /* Desain Sketsa Orang Kosong */
+        .sketch-char {
+            width: 100px;
+            border: 2px solid #3498db;
+            background: rgba(52, 152, 219, 0.05);
+            border-radius: 50px 50px 10px 10px;
+            position: relative;
+            transition: height 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .sketch-char::before {
+            content: "";
+            position: absolute;
+            top: -50px;
+            width: 45px;
+            height: 45px;
+            border: 2px solid #3498db;
+            border-radius: 50%;
+            background: inherit;
+        }
+
+        .char-label {
+            position: absolute;
+            bottom: -45px;
+            font-size: 14px;
+            white-space: nowrap;
+            font-weight: bold;
+            color: #34495e;
+        }
+
+        .char-height {
+            margin-bottom: 10px;
+            font-size: 13px;
+            font-weight: 800;
+            background: #3498db;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+
+        .controls {
+            margin-top: 70px;
+            display: flex;
+            gap: 20px;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        select {
+            padding: 12px;
+            border-radius: 8px;
+            background: #fff;
+            color: #333;
+            border: 2px solid #3498db;
+            font-size: 16px;
+            cursor: pointer;
+            width: 250px;
+        }
+
+        .vs-badge {
+            align-self: center;
+            font-weight: 900;
+            color: #e74c3c;
+            font-size: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>SIZEALL</h1>
+    <p class="desc">Bandingkan Ukuran Karakter Favoritmu</p>
+
+    <div class="comparison-area">
+        <div id="char1" class="sketch-char">
+            <span class="char-height" id="h1">0cm</span>
+            <span class="char-label" id="n1">Loading...</span>
+        </div>
+
+        <div id="char2" class="sketch-char" style="border-color: #e67e22; background: rgba(230, 126, 34, 0.05);">
+            <span class="char-height" id="h2" style="background: #e67e22;">0cm</span>
+            <span class="char-label" id="n2">Loading...</span>
+        </div>
+    </div>
+
+    <div class="controls">
+        <select id="pick1" onchange="update()"></select>
+        <div class="vs-badge">VS</div>
+        <select id="pick2" onchange="update()"></select>
+    </div>
+
+    <script>
+        // DATABASE KARAKTER LENGKAP
+        const dataKarakter = {
+            // --- NARUTO ---
+            "Naruto (Genin)": 147,
+            "Naruto (Shippuden)": 166,
+            "Naruto (Hokage)": 180,
+            "Sasuke (Adult)": 182,
+            "Kakashi Hatake": 181,
+            "Itachi Uchiha": 178,
+            "Jiraiya": 191,
+            "Kisame Hoshigaki": 195,
+            "Gamabunta": 1700,
+            "Kurama (Kyuubi)": 5000, 
+            "Susano'o Madara (Perfect)": 10000, // Estimasi 100 Meter
+            "Gedo Mazo": 8000,
+
+            // --- ONE PIECE ---
+            "Monkey D. Luffy": 174,
+            "Roronoa Zoro": 181,
+            "Brook": 277,
+            "Jinbe": 301,
+            "Doflamingo": 305,
+            "Kuma": 689,
+            "Whitebeard": 666,
+            "Kaido": 710,
+            "Big Mom": 880,
+            "San Juan Wolf": 18000, // Raksasa Kapal Perang
+
+            // --- DUNIA NYATA & LAINNYA ---
+            "Manusia Rata-rata": 170,
+            "Shaquille O'Neal": 216,
+            "Robert Wadlow (Tertinggi Dunia)": 272,
+            "Gajah": 330,
+            "Jerapah": 550,
+            "SpongeBob": 10
+        };
+
+        const pick1 = document.getElementById('pick1');
+        const pick2 = document.getElementById('pick2');
+
+        // Mengisi dropdown secara otomatis dari dataKarakter
+        function fillDropdown() {
+            for (let nama in dataKarakter) {
+                let opt1 = document.createElement('option');
+                let opt2 = document.createElement('option');
+                opt1.text = opt2.text = nama;
+                opt1.value = opt2.value = dataKarakter[nama];
+                pick1.add(opt1);
+                pick2.add(opt2);
+            }
+            // Set default pilihan
+            pick1.selectedIndex = 2; // Naruto Hokage
+            pick2.selectedIndex = 10; // Susanoo
+        }
+
+        function update() {
+            const h1_val = parseFloat(pick1.value);
+            const h2_val = parseFloat(pick2.value);
+            const n1_text = pick1.options[pick1.selectedIndex].text;
+            const n2_text = pick2.options[pick2.selectedIndex].text;
+
+            // Logika Skala (Biar yang besar nggak keluar layar)
+            const maxH = Math.max(h1_val, h2_val);
+            const containerHeight = 400; // Tinggi area box
+            const scale = containerHeight / maxH;
+
+            // Update Tampilan Karakter 1
+            const char1 = document.getElementById('char1');
+            char1.style.height = (h1_val * scale) + "px";
+            document.getElementById('h1').innerText = h1_val >= 1000 ? (h1_val/100).toFixed(1) + "m" : h1_val + "cm";
+            document.getElementById('n1').innerText = n1_text;
+
+            // Update Tampilan Karakter 2
+            const char2 = document.getElementById('char2');
+            char2.style.height = (h2_val * scale) + "px";
+            document.getElementById('h2').innerText = h2_val >= 1000 ? (h2_val/100).toFixed(1) + "m" : h2_val + "cm";
+            document.getElementById('n2').innerText = n2_text;
+            
+            // Atur ketebalan garis sketsa berdasarkan skala agar tidak hilang saat terlalu kecil
+            char1.style.borderWidth = h1_val * scale < 20 ? "1px" : "2px";
+            char2.style.borderWidth = h2_val * scale < 20 ? "1px" : "2px";
+        }
+
+        fillDropdown();
+        update();
+    </script>
+</body>
+</html>
